@@ -87,6 +87,7 @@ const CFG = {
   cooldown: parseFloat(q.get('cooldown') ?? 2),
   avatar:   q.get('avatar') !== '0',
   vips:     q.get('vips') === '1',
+  users:    (q.get('users') ?? 'buxanochkinffc').toLowerCase().split(',').map(n => n.trim()).filter(Boolean), // кому ещё можно
 };
 
 const box = document.getElementById('qr');
@@ -163,12 +164,13 @@ function connect() {
   ws.onmessage = (ev) => {
     ev.data.split('\r\n').filter(Boolean).forEach(line => {
       if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); return; }
-      const m = line.match(/^@(\S+) :\S+ PRIVMSG #\S+ :(.*)$/);
+      const m = line.match(/^@(\S+) :([^!\s]+)!\S+ PRIVMSG #\S+ :(.*)$/);
       if (!m) return;
       const tags = parseTags(m[1]);
-      const text = m[2].trim().toLowerCase();
+      const login = m[2].toLowerCase();
+      const text = m[3].trim().toLowerCase();
       if (text === CFG.cmd || text.startsWith(CFG.cmd + ' ')) {
-        if (isAllowed(tags)) toggleQR();
+        if (isAllowed(tags) || CFG.users.includes(login)) toggleQR();
       }
     });
   };
